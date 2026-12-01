@@ -62,7 +62,7 @@ async def chat(request: ChatRequest):
             response = await client.chat.completions.create(
                 model=MODEL,
                 messages=[{"role": "user", "content": message}],
-                max_tokens=500
+                max_tokens=200
             )
             response_text = response.choices[0].message.content if response.choices else None
             if not response_text:
