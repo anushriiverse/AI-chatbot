@@ -1,59 +1,63 @@
 import asyncio
-import os
 import logging
-from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
-from google import genai
+import os
 from pathlib import Path
-from google.genai import errors
-from openai import OpenAI , AsyncOpenAI
+from instructor.exceptions import InstructorRetryException
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, status
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    AsyncOpenAI,
+    RateLimitError,
+)
+from pydantic import BaseModel, Field, ValidationError
+
+from .analyzer import analyze_paragraph
+from .schemas import AnalyzeRequest, TextAnalysisResponse
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-logger.info("Starting test...")
-
 # Locate the .env file in the project root
 env_path = Path(__file__).resolve().parent.parent / ".env"
-
 load_dotenv(dotenv_path=env_path, override=True)
 
-API_KEY = os.getenv("OPEN_ROUTER", "").strip()
-
-print("Environment file found:", env_path.exists())
-print("API key loaded:", bool(API_KEY))
-print("API key length:", len(API_KEY))
-print("Key has surrounding whitespace:", API_KEY != API_KEY.strip())
-MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+API_KEY = os.getenv("GROQ_KEY", "").strip()
+MODEL = os.getenv("MODEL", "openai/gpt-oss-20b")
 
 if not API_KEY:
-    raise RuntimeError("OPEN ROUTER KEY is not set in the .env")
+    raise RuntimeError("GROQ_KEY is not set in the .env")
 
 client = AsyncOpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=os.getenv("OPEN_ROUTER")
+    base_url="https://api.groq.com/openai/v1",
+    api_key=API_KEY,
 )
 
-app = FastAPI(title="AI Chatbot API")
+app = FastAPI(title="AI Chatbot & Text Analyzer API")
+
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=10000, description="The message to send to the AI model.")
+    message: str = Field(
+        min_length=1,
+        max_length=10000,
+        description="The message to send to the AI model.",
+    )
+
 
 class ChatResponse(BaseModel):
-    response: str 
+    response: str
+
 
 @app.get("/")
 def home():
     return {"message": "AI chatbot is running"}
 
-print("sending message to openrouter...")
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
-
     message = request.message.strip()
-
     if not message:
         raise HTTPException(status_code=422, detail="Message cannot be empty")
 
@@ -62,33 +66,68 @@ async def chat(request: ChatRequest):
             response = await client.chat.completions.create(
                 model=MODEL,
                 messages=[{"role": "user", "content": message}],
-                max_tokens=200
+                max_tokens=200,
             )
-            response_text = response.choices[0].message.content if response.choices else None
+            response_text = (
+                response.choices[0].message.content if response.choices else None
+            )
             if not response_text:
-                raise HTTPException(status_code=502, detail="No response from the AI model")
+                raise HTTPException(
+                    status_code=502, detail="No response from the AI model"
+                )
             return ChatResponse(response=response_text)
 
-        except errors.ServerError:
-            logger.warning(
-                f"model unavailable. Attempt {attempt + 1}/3"
-            )
+        except (RateLimitError, APIConnectionError, APIStatusError) as e:
+            if (
+                isinstance(e, APIStatusError)
+                and e.status_code < 500
+                and e.status_code != 429
+            ):
+                raise HTTPException(
+                    status_code=502, detail=f"Model API request failed: {e.message}"
+                )
 
+            logger.warning(f"Model unavailable. Attempt {attempt + 1}/3")
             if attempt == 2:
                 raise HTTPException(
                     status_code=503,
-                    detail="model is temporarily unavailable. Try again later."
+                    detail="Model is temporarily unavailable. Try again later.",
                 )
-
             await asyncio.sleep(2 ** attempt)
-        
-        except errors.APIError as e:
-            logger.exception("model API request failed")
-            raise HTTPException(status_code=502, detail=f"model API request failed: {e}")
 
-        except HTTPException as e:
+        except HTTPException:
             raise
 
         except Exception as e:
-            logger.exception("Unexpected error occurred")
-            raise HTTPException(status_code=500, detail=f"Unexpected error occurred: {e}")
+            logger.exception("Unexpected error occurred in /chat")
+            raise HTTPException(
+                status_code=500, detail=f"Unexpected error occurred: {e}"
+            )
+
+
+@app.post(
+    "/analyze",
+    response_model=TextAnalysisResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def analyze_text(request: AnalyzeRequest) -> TextAnalysisResponse:
+    text = request.text.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Text cannot be empty")
+
+    try:
+        return await analyze_paragraph(text)
+    except (ValidationError, InstructorRetryException) as exc:
+        logger.error("Schema validation failed for /analyze: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Model output failed schema validation: {exc}",
+        ) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected error occurred in /analyze")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Text analysis service error: {exc}",
+        ) from exc
