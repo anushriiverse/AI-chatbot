@@ -34,7 +34,7 @@ Expected Sentiment: label="Mixed", confidence=0.88
 Expected Entities: [{"name": "Acme Corp", "type": "Organization"}, {"name": "Q3", "type": "Date"}, {"name": "Q4", "type": "Date"}]
 """
 
-# Initializes an async Gemini client wrapped with Instructor for schema enforcement and retries
+# Initializes an async openai client wrapped with Instructor for schema enforcement and retries
 client = instructor.from_openai( raw_client,
     mode=instructor.Mode.JSON
 )

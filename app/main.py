@@ -13,6 +13,15 @@ from openai import (
     RateLimitError,
 )
 from pydantic import BaseModel, Field, ValidationError
+from .schemas import (
+    AnalyzeRequest,
+    IngestRequest,
+    IngestResponse,
+    SearchRequest,
+    SearchResponse,
+    TextAnalysisResponse,
+)
+from .semantic_search import index_documents, search_documents
 
 from .analyzer import analyze_paragraph
 from .schemas import AnalyzeRequest, TextAnalysisResponse
@@ -130,4 +139,36 @@ async def analyze_text(request: AnalyzeRequest) -> TextAnalysisResponse:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Text analysis service error: {exc}",
+        ) from exc
+
+@app.post("/documents", response_model=IngestResponse, status_code=status.HTTP_201_CREATED)
+def ingest_documents(request: IngestRequest) -> IngestResponse:
+    try:
+        chunks_stored = index_documents(request.documents)
+        return IngestResponse(
+            documents_processed=len(request.documents),
+            chunks_stored=chunks_stored,
+        )
+    except Exception as exc:
+        logger.exception("Failed to index documents")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Document indexing failed: {exc}",
+        ) from exc
+
+
+@app.post("/search", response_model=SearchResponse, status_code=status.HTTP_200_OK)
+def semantic_search(request: SearchRequest) -> SearchResponse:
+    try:
+        matches = search_documents(
+            query=request.query.strip(),
+            top_k=request.top_k,
+            category=request.category,
+        )
+        return SearchResponse(query=request.query, results=matches)
+    except Exception as exc:
+        logger.exception("Semantic search failed")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Search failed: {exc}",
         ) from exc

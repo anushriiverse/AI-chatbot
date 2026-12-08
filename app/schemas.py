@@ -1,7 +1,6 @@
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
 class AnalyzeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -71,3 +70,36 @@ class TextAnalysisResponse(BaseModel):
         if not cleaned or cleaned[-1] not in {".", "!", "?"}:
             raise ValueError("Summary must be a complete sentence ending with '.', '!', or '?'.")
         return cleaned
+
+class DocumentItem(BaseModel):
+    id: str = Field(..., min_length=1, description="Unique document identifier.")
+    text: str = Field(..., min_length=10, description="Document content to index.")
+    category: str = Field(default="general", description="Optional category tag for filtering.")
+
+
+class IngestRequest(BaseModel):
+    documents: list[DocumentItem] = Field(..., min_length=1, max_length=100)
+
+
+class IngestResponse(BaseModel):
+    documents_processed: int
+    chunks_stored: int
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(..., min_length=2, max_length=1000, description="Natural language search query.")
+    top_k: int = Field(default=3, ge=1, le=20, description="Number of top matching chunks to return.")
+    category: str | None = Field(default=None, description="Optional category filter.")
+
+
+class SearchResult(BaseModel):
+    chunk_id: str
+    document_id: str
+    category: str
+    text: str
+    similarity_score: float
+
+
+class SearchResponse(BaseModel):
+    query: str
+    results: list[SearchResult]
