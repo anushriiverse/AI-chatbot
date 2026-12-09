@@ -103,3 +103,20 @@ class SearchResult(BaseModel):
 class SearchResponse(BaseModel):
     query: str
     results: list[SearchResult]
+
+class PdfUploadResponse(BaseModel):
+    filename: str
+    pages_extracted: int
+    chunks_stored: int
+
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=3, max_length=2000, description="Question about your uploaded documents.")
+    top_k: int = Field(default=3, ge=1, le=10, description="Number of relevant chunks to retrieve.")
+    filename: str | None = Field(default=None, description="Optional PDF filename to restrict search to a single file.")
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    sources: list[SearchResult]
