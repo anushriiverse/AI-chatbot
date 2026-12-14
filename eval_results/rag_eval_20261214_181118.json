@@ -1,0 +1,148 @@
+{
+  "timestamp": "2026-12-14T18:11:18.358667",
+  "judge_model": "openai/gpt-oss-20b",
+  "total_cases": 4,
+  "cases_passed": 2,
+  "results": [
+    {
+      "case_number": 1,
+      "passed_all_metrics": true,
+      "question": "How many learned layers, parameters, and neurons does the network contain?",
+      "actual_answer": "The network contains **five learned convolutional layers** and **two fully‑connected layers** (a total of **seven learned layers**).  \nIt has **approximately 60 million parameters** [Source 1].  \nThe number of neurons in each layer is:  \n\n- Conv1: 96 × 55 × 55 = 290,400  \n- Conv2: 256 × 27 × 27 = 186,624  \n- Conv3: 384 × 13 × 13 = 64,896  \n- Conv4: 384 × 13 × 13 = 64,896  \n- Conv5: 256 × 13 × 13 = 43,264  \n- FC6: 4,096  \n- FC7: 4,096  \n- Output: 1,000  \n\nAdding these gives **approximately 1,000,000 neurons** in the network [Source 3].",
+      "expected_answer": "The network contains 8 learned layers (5 convolutional layers and 3 fully-connected layers with a final 1000-way softmax), 60 million parameters, and 650,000 neurons.",
+      "retrieved_chunks": [
+        "ers. The third convolutional layer has 384 kernels of size 3 × 3 × 256 connected to the (normalized, pooled) outputs of the second convolutional layer. The fourth convolutional layer has 384 kernels of size 3 × 3 × 192 , and the ﬁfth convolutional layer has 256 kernels of size 3 × 3 × 192. The fully-connected layers have 4096 neurons each. 4 Reducing Overﬁtting Our neural network architecture has 60 million parameters. Although the 1000 classes of ILSVRC make each training example impose 10",
+        "given by 253,440–186,624–64,896–64,896–43,264– 4096–4096–1000. neurons in a kernel map). The second convolutional layer takes as input the (response-normalized and pooled) output of the ﬁrst convolutional layer and ﬁlters it with 256 kernels of size 5 × 5 × 48. The third, fourth, and ﬁfth convolutional layers are connected to one another without any intervening pooling or normalization layers. The third convolutional layer has 384 kernels of size 3 × 3 × 256 connected to the (normalized,",
+        "Figure 2: An illustration of the architecture of our CNN, explicitly showing the delineation of responsibilities between the two GPUs. One GPU runs the layer-parts at the top of the ﬁgure while the other runs the layer-parts at the bottom. The GPUs communicate only at certain layers. The network’s input is 150,528-dimensional, and the number of neurons in the network’s remaining layers is given by 253,440–186,624–64,896–64,896–43,264– 4096–4096–1000. neurons in a kernel map). The second"
+      ],
+      "metrics": [
+        {
+          "name": "Faithfulness",
+          "score": 0.9091,
+          "threshold": 0.75,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Answer Relevancy",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Contextual Precision",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "case_number": 2,
+      "passed_all_metrics": true,
+      "question": "How were variable-resolution ImageNet images preprocessed before training?",
+      "actual_answer": "Variable‑resolution ImageNet images were pre‑processed by first rescaling each image so that its shorter side became 256 pixels, then cropping the central 256 × 256 patch from the rescaled image. No other pre‑processing was applied except subtracting the mean pixel value computed over the training set from each pixel [Source 1].",
+      "expected_answer": "Rectangular images were rescaled so the shorter side had length 256, the central 256x256 patch was cropped out, and the mean activity over the training set was subtracted from each pixel to leave centered raw RGB values.",
+      "retrieved_chunks": [
+        "tion images, while our system requires a constant input dimen- sionality. Therefore, we down-sampled the images to a ﬁxed resolution of 256 × 256. Given a rectangular image, we ﬁrst rescaled the image such that the shorter side was of length 256, and then cropped out the central 256×256 patch from the resulting image. We did not pre-process the images in any other way, except for subtracting the mean activity over the training set from each pixel. So we trained our network on the (centered) raw",
+        "as ImageNet, so our model should also have lots of prior knowledge to compensate for all the data we don’t have. Convolutional neural networks (CNNs) constitute one such class of models [16, 11, 13, 18, 15, 22, 26]. Their capacity can be con- trolled by varying their depth and breadth, and they also make strong and mostly correct assumptions about the nature of images (namely, stationarity of statistics and locality of pixel dependencies). Thus, compared to standard feedforward neural networks",
+        "of thousands of fully-segmented images, and ImageNet [6], which consists of over 15 million labeled high-resolution images in over 22,000 categories. To learn about thousands of objects from millions of images, we need a model with a large learning capacity. However, the immense complexity of the object recognition task means that this prob- lem cannot be speciﬁed even by a dataset as large as ImageNet, so our model should also have lots of prior knowledge to compensate for all the data we"
+      ],
+      "metrics": [
+        {
+          "name": "Faithfulness",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Answer Relevancy",
+          "score": 1.0,
+          "threshold": 0.8,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Contextual Precision",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "case_number": 3,
+      "passed_all_metrics": false,
+      "question": "Why did the authors choose ReLU neurons over tanh or sigmoid, and how much faster did they train on CIFAR-10?",
+      "actual_answer": "The authors chose Rectified Linear Units (ReLUs) because they are a **non‑saturating nonlinearity** (f(x)=max(0,x)), which makes gradient descent converge **several times faster** than with saturating functions such as tanh or sigmoid [Source 3]. In their experiments on a four‑layer convolutional network trained on CIFAR‑10, the ReLU network reached a 25 % training‑error rate **six times faster** than an equivalent network that used tanh neurons, achieving this without any regularization [Source 1].",
+      "expected_answer": "Non-saturating ReLU neurons f(x) = max(0, x) train several times faster with gradient descent than saturating tanh or sigmoid units; on a four-layer CNN tested on CIFAR-10, ReLUs reached a 25% training error rate six times faster than tanh neurons.",
+      "retrieved_chunks": [
+        "3.1 ReLU Nonlinearity Figure 1: A four-layer convolutional neural network with ReLUs (solid line) reaches a 25% training error rate on CIFAR-10 six times faster than an equivalent network with tanh neurons (dashed line). The learning rates for each net- work were chosen independently to make train- ing as fast as possible. No regularization of any kind was employed. The magnitude of the effect demonstrated here varies with network architecture, but networks with ReLUs consis- tently learn",
+        "turating nonlinearity f(x) = max(0,x). Following Nair and Hinton [20], we refer to neurons with this nonlinearity as Rectiﬁed Linear Units (ReLUs). Deep convolutional neural net- works with ReLUs train several times faster than their equivalents with tanh units. This is demonstrated in Figure 1, which shows the number of iterations re- quired to reach 25% training error on the CIFAR-10 dataset for a particular four-layer convolutional net- work. This plot shows that we would not have been able",
+        "ect demonstrated here varies with network architecture, but networks with ReLUs consis- tently learn several times faster than equivalents with saturating neurons. The standard way to model a neuron’s output f as a function of its input x is with f(x) = tanh(x) or f(x) = (1 + e−x)−1. In terms of training time with gradient descent, these saturating nonlinearities are much slower than the non-saturating nonlinearity f(x) = max(0,x). Following Nair and Hinton [20], we refer to neurons with this"
+      ],
+      "metrics": [
+        {
+          "name": "Faithfulness",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Answer Relevancy",
+          "score": 0.6,
+          "threshold": 0.8,
+          "passed": false,
+          "reason": null
+        },
+        {
+          "name": "Contextual Precision",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "case_number": 4,
+      "passed_all_metrics": false,
+      "question": "How was the model split across two GTX 580 GPUs, and how did the first-layer kernels specialize?",
+      "actual_answer": "The model was split by placing roughly half of the kernels (or neurons) on each GPU.  The two GPUs communicate only in selected layers: for example, the kernels of layer 3 receive input from all kernel maps in layer 2, whereas the kernels of layer 4 receive input only from those kernel maps in layer 3 that reside on the same GPU.  This arrangement allows the network to be trained across two GTX 580 GPUs while keeping the memory footprint per device within the 3 GB limit [Source 1], [Source 2].\n\nDuring training, the first‑layer kernels on the two GPUs developed distinct specializations.  The kernels on GPU 1 tended to be largely color‑agnostic, whereas the kernels on GPU 2 tended to be largely color‑specific.  This specialization emerged in every run and was independent of the initial random weight assignment (aside from a possible renumbering of the GPUs) [Source 3].",
+      "expected_answer": "Half of the kernels were placed on each 3GB GTX 580 GPU with inter-GPU communication restricted to certain layers (such as layer 3 taking input from all layer 2 maps, while layers 2, 4, and 5 connect only to maps on the same GPU). GPU 1 learned largely color-agnostic kernels while GPU 2 learned largely color-specific kernels.",
+      "retrieved_chunks": [
+        "on large datasets. 3.2 Training on Multiple GPUs A single GTX 580 GPU has only 3GB of memory, which limits the maximum size of the networks that can be trained on it. It turns out that 1.2 million training examples are enough to train networks which are too big to ﬁt on one GPU. Therefore we spread the net across two GPUs. Current GPUs are particularly well-suited to cross-GPU parallelization, as they are able to read from and write to one another’s memory directly, without going through host",
+        "as they are able to read from and write to one another’s memory directly, without going through host machine memory. The parallelization scheme that we employ essentially puts half of the kernels (or neurons) on each GPU, with one additional trick: the GPUs communicate only in certain layers. This means that, for example, the kernels of layer 3 take input from all kernel maps in layer 2. However, kernels in layer 4 take input only from those kernel maps in layer 3 which reside on the same GPU.",
+        "ernels on GPU 1 are largely color-agnostic, while the kernels on on GPU 2 are largely color-speciﬁc. This kind of specialization occurs during every run and is independent of any particular random weight initialization (modulo a renumbering of the GPUs). 5The error rates without averaging predictions over ten patches as described in Section 4.1 are 39.0% and 18.3%. 7"
+      ],
+      "metrics": [
+        {
+          "name": "Faithfulness",
+          "score": 1.0,
+          "threshold": 0.75,
+          "passed": true,
+          "reason": null
+        },
+        {
+          "name": "Answer Relevancy",
+          "score": 0.7,
+          "threshold": 0.8,
+          "passed": false,
+          "reason": null
+        },
+        {
+          "name": "Contextual Precision",
+          "score": 1.0,
+          "threshold": 0.7,
+          "passed": true,
+          "reason": null
+        }
+      ]
+    }
+  ]
+}
