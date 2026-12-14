@@ -262,19 +262,27 @@ async def ask_documents(request: AskRequest) -> AskResponse:
     )
 
     try:
-        response = await client.chat.completions.create(
-            model=MODEL,
-            messages=[
+        request_kwargs = {
+            "model": MODEL,
+            "messages": [
                 {"role": "system", "content": rag_system_prompt},
                 {
                     "role": "user",
                     "content": f"Sources:\n{injected_context}\n\nQuestion: {request.question}",
                 },
             ],
-            temperature=0.1,
-            max_tokens=1500,
-            reasoning_effort="low",
-        )
+            "temperature": 0.1,
+            "max_tokens": 1500,
+        }
+        if any(tag in MODEL.lower() for tag in ("gpt-oss", "qwen3", "muse-spark")):
+            request_kwargs["reasoning_effort"] = "low"
+
+        async with AsyncOpenAI(
+            base_url="https://api.groq.com/openai/v1",
+            api_key=API_KEY,
+        ) as groq_client:
+            response = await groq_client.chat.completions.create(**request_kwargs)
+
         answer_text = (
             response.choices[0].message.content if response.choices else None
         )
@@ -286,6 +294,7 @@ async def ask_documents(request: AskRequest) -> AskResponse:
             answer=answer_text.strip(),
             citations=citations,
         )
+    
     except HTTPException:
         raise
     except Exception as exc:
